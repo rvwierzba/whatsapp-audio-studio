@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Audio Studio — OGG para MP3 + Transcrição</title>
+  <style>
+    :root {
+      --bg: #0b141a;
+      --surface: #111b21;
+      --surface-2: #202c33;
+      --border: #2a3942;
+      --accent: #00a884;
+      --accent-hover: #06cf9c;
+      --text: #e9edef;
+      --muted: #8696a0;
+      --danger: #f15c6d;
+      --warning: #f59e0b;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), #007a5e);
+      display: grid;
+      place-items: center;
+      font-size: 21px;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(0, 168, 132, 0.35);
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+    }
+
+    .brand p {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(0, 168, 132, 0.16);
+      color: var(--accent-hover);
+      border: 1px solid rgba(0, 168, 132, 0.35);
+    }
+
+    .status-pill.offline {
+      background: rgba(241, 92, 109, 0.16);
+      color: var(--danger);
+      border-color: rgba(241, 92, 109, 0.35);
+    }
+
+    button, .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 15px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      text-decoration: none;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #061b14;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-action {
+      padding: 12px 16px;
+      font-size: 14px;
+      border-radius: 11px;
+      flex: 1;
+      min-width: 190px;
+    }
+
+    .btn-primary.btn-action {
+      box-shadow: 0 6px 18px rgba(0, 168, 132, 0.25);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: #2a3942; }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    main {
+      max-width: 960px;
+      width: 100%;
+      margin: 22px auto;
+      padding: 0 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .offline-banner {
+      background: rgba(241, 92, 109, 0.14);
+      border: 1px solid rgba(241, 92, 109, 0.45);
+      color: #ffd6dc;
+      padding: 14px 18px;
+      border-radius: var(--radius);
+      font-size: 13.5px;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .folder-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .folder-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .folder-label {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .folder-path {
+      font-size: 13px;
+      color: var(--text);
+      font-family: Consolas, monospace;
+      word-break: break-all;
+    }
+
+    .folder-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .controls-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    label.toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    label.toggle input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .selects {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .select-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    select {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-family: inherit;
+      outline: none;
+    }
+    select:focus { border-color: var(--accent); }
+
+    .dropzone {
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: 18px;
+      padding: 36px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(0, 168, 132, 0.07);
+      transform: translateY(-1px);
+    }
+
+    .dropzone-icon {
+      font-size: 38px;
+      margin-bottom: 8px;
+    }
+
+    .dropzone h2 {
+      font-size: 16.5px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .dropzone p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .dropzone input[type="file"] {
+      display: none;
+    }
+
+    .staging-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .staging-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .staging-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .staging-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .staging-item {
+      background: var(--surface-2);
+      border-radius: 9px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .staging-item-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .staging-item-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .staging-item-size {
+      color: var(--muted);
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .btn-remove {
+      background: transparent;
+      color: var(--muted);
+      padding: 2px 7px;
+      font-size: 14px;
+      border-radius: 6px;
+    }
+    .btn-remove:hover {
+      background: rgba(241, 92, 109, 0.18);
+      color: var(--danger);
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .queue-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .file-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .file-name {
+      font-size: 14.5px;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .file-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .badge {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-working {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--warning);
+    }
+
+    .badge-done {
+      background: rgba(0, 168, 132, 0.18);
+      color: var(--accent-hover);
+    }
+
+    .badge-error {
+      background: rgba(241, 92, 109, 0.18);
+      color: var(--danger);
+    }
+
+    .audio-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--surface-2);
+      padding: 10px 12px;
+      border-radius: 10px;
+    }
+
+    audio {
+      flex: 1;
+      min-width: 220px;
+      height: 36px;
+    }
+
+    .transcript-box {
+      background: #0d171d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .transcript-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .transcript-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+    }
+
+    .transcript-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .transcript-text {
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text);
+      white-space: pre-wrap;
+      user-select: text;
+    }
+
+    .segments-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+
+    .seg-time {
+      color: var(--accent-hover);
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      margin-right: 8px;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 13px;
+      background: rgba(241, 92, 109, 0.1);
+      padding: 10px 12px;
+      border-radius: 8px;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(245, 158, 11, 0.3);
+      border-top-color: var(--warning);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--accent);
+      color: #061b14;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🎙️</div>
+      <div>
+        <h1>WhatsApp Audio Studio</h1>
+        <p>Converta .OGG para .MP3 e transcreva localmente — rápido, grátis e offline</p>
+      </div>
+    </div>
+    <div class="status-pill" id="statusPill">● Conectando...</div>
+  </header>
+
+  <main>
+    <div class="offline-banner" id="offlineBanner">
+      <strong>⚠️ O servidor do aplicativo não está rodando!</strong><br />
+      Não abra o arquivo HTML diretamente. Dê duplo clique no atalho <strong>WhatsApp Audio Studio</strong> na sua Área de Trabalho para abrir o aplicativo corretamente.
+    </div>
+
+    <section class="folder-bar">
+      <div class="folder-info">
+        <span class="folder-label">Pasta onde os arquivos MP3 e TXT serão salvos</span>
+        <span class="folder-path" id="outputDirPath">Carregando...</span>
+      </div>
+      <div class="folder-actions">
+        <button class="btn-secondary btn-sm" id="btnChooseFolder">📂 Escolher pasta de saída</button>
+        <button class="btn-secondary btn-sm" id="btnOpenFolder">📁 Abrir pasta</button>
+      </div>
+    </section>
+
+    <section class="controls-bar">
+      <label class="toggle" title="Quando marcado, todos os áudios da fila são combinados em 1 único MP3 e/ou 1 único TXT">
+        <input type="checkbox" id="chkMergeAll" />
+        🔗 Juntar tudo em um único arquivo (1 MP3 / 1 TXT)
+      </label>
+      <div class="selects">
+        <div class="select-group">
+          <span>Modelo:</span>
+          <select id="selModel">
+            <option value="tiny">Ultra-rápido (tiny)</option>
+            <option value="base" selected>Equilibrado (base)</option>
+            <option value="small">Alta precisão (small)</option>
+          </select>
+        </div>
+        <div class="select-group">
+          <span>Idioma:</span>
+          <select id="selLang">
+            <option value="pt" selected>Português (BR)</option>
+            <option value="auto">Detectar automaticamente</option>
+            <option value="en">Inglês</option>
+            <option value="es">Espanhol</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" multiple accept=".ogg,.opus,.mp3,.wav,.m4a,.aac,.flac,audio/*" />
+      <div class="dropzone-icon">🎧</div>
+      <h2>1. Arraste seus áudios .ogg do WhatsApp aqui</h2>
+      <p>ou clique neste quadro para selecionar um ou vários arquivos</p>
+    </section>
+
+    <section class="staging-box" id="stagingBox">
+      <div class="staging-header">
+        <span class="staging-title" id="stagingTitle">Arquivos selecionados (0)</span>
+        <button class="btn-secondary btn-sm" id="btnClearStaging">Limpar seleção</button>
+      </div>
+      <div class="staging-list" id="stagingList"></div>
+      <div class="action-buttons">
+        <button class="btn-primary btn-action" id="btnBoth">▶ Converter MP3 + Transcrever</button>
+        <button class="btn-secondary btn-action" id="btnOnlyMp3">🎵 Só Converter para MP3</button>
+        <button class="btn-secondary btn-action" id="btnOnlyTranscribe">📝 Só Transcrever Áudios</button>
+      </div>
+    </section>
+
+    <div class="queue-header" id="queueHeader" style="display:none;">
+      <span id="queueCount">0 arquivos processados</span>
+      <button class="btn-secondary btn-sm" id="btnClearResults">Limpar resultados</button>
+    </div>
+
+    <section class="cards" id="cards"></section>
+  </main>
+
+  <div class="toast" id="toast">Copiado!</div>
+
+  <script>
+    const statusPill = document.getElementById("statusPill");
+    const offlineBanner = document.getElementById("offlineBanner");
+    const outputDirPath = document.getElementById("outputDirPath");
+    const btnChooseFolder = document.getElementById("btnChooseFolder");
+    const btnOpenFolder = document.getElementById("btnOpenFolder");
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const stagingBox = document.getElementById("stagingBox");
+    const stagingTitle = document.getElementById("stagingTitle");
+    const stagingList = document.getElementById("stagingList");
+    const btnClearStaging = document.getElementById("btnClearStaging");
+    const btnBoth = document.getElementById("btnBoth");
+    const btnOnlyMp3 = document.getElementById("btnOnlyMp3");
+    const btnOnlyTranscribe = document.getElementById("btnOnlyTranscribe");
+    const cardsEl = document.getElementById("cards");
+    const queueHeader = document.getElementById("queueHeader");
+    const queueCount = document.getElementById("queueCount");
+    const btnClearResults = document.getElementById("btnClearResults");
+    const chkMergeAll = document.getElementById("chkMergeAll");
+    const selModel = document.getElementById("selModel");
+    const selLang = document.getElementById("selLang");
+    const toastEl = document.getElementById("toast");
+
+    let pendingFiles = [];
+    let processedCount = 0;
+    let isProcessing = false;
+    let backendOnline = false;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      setTimeout(() => toastEl.classList.remove("show"), 2400);
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    async function checkBackend() {
+      if (window.location.protocol === "file:") {
+        setOffline();
+        return;
+      }
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        if (data && data.ok) {
+          backendOnline = true;
+          statusPill.textContent = "● Pronto para uso";
+          statusPill.classList.remove("offline");
+          offlineBanner.style.display = "none";
+          outputDirPath.textContent = data.output_dir || "Pasta Saida";
+        } else {
+          setOffline();
+        }
+      } catch {
+        setOffline();
+      }
+    }
+
+    function setOffline() {
+      backendOnline = false;
+      statusPill.textContent = "● Servidor offline";
+      statusPill.classList.add("offline");
+      offlineBanner.style.display = "block";
+      outputDirPath.textContent = "Indisponível (abra pelo atalho do aplicativo)";
+    }
+
+    btnChooseFolder.addEventListener("click", async () => {
+      if (!backendOnline) {
+        showToast("Abra o app pelo atalho na Área de Trabalho!");
+        return;
+      }
+      btnChooseFolder.disabled = true;
+      btnChooseFolder.textContent = "⏳ Abrindo janela...";
+      try {
+        const res = await fetch("/api/choose-folder", { method: "POST" });
+        const data = await res.json();
+        if (data.ok && data.output_dir) {
+          outputDirPath.textContent = data.output_dir;
+          if (data.changed) showToast("Pasta de saída atualizada!");
+        } else {
+          showToast(data.error || "Não foi possível alterar a pasta.");
+        }
+      } catch {
+        showToast("Erro ao comunicar com o servidor.");
+      } finally {
+        btnChooseFolder.disabled = false;
+        btnChooseFolder.textContent = "📂 Escolher pasta de saída";
+      }
+    });
+
+    btnOpenFolder.addEventListener("click", async () => {
+      if (!backendOnline) {
+        showToast("Abra o app pelo atalho na Área de Trabalho!");
+        return;
+      }
+      await fetch("/api/open-folder", { method: "POST" });
+    });
+
+    dropzone.addEventListener("click", () => fileInput.click());
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+
+    dropzone.addEventListener("dragleave", () => {
+      dropzone.classList.remove("dragover");
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        addFilesToStaging(e.dataTransfer.files);
+      }
+    });
+
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files && fileInput.files.length > 0) {
+        addFilesToStaging(fileInput.files);
+        fileInput.value = "";
+      }
+    });
+
+    function addFilesToStaging(fileList) {
+      for (const file of Array.from(fileList)) {
+        pendingFiles.push(file);
+      }
+      renderStaging();
+    }
+
+    function renderStaging() {
+      if (pendingFiles.length === 0) {
+        stagingBox.style.display = "none";
+        return;
+      }
+      stagingBox.style.display = "flex";
+      const labelCount = pendingFiles.length === 1 ? "1 arquivo" : `${pendingFiles.length} arquivos`;
+      stagingTitle.textContent = `Arquivos prontos (${labelCount})`;
+
+      stagingList.innerHTML = "";
+      pendingFiles.forEach((file, idx) => {
+        const row = document.createElement("div");
+        row.className = "staging-item";
+        row.innerHTML = `
+          <div class="staging-item-info">
+            <span>🎵</span>
+            <span class="staging-item-name">${escapeHtml(file.name)}</span>
+            <span class="staging-item-size">(${formatBytes(file.size)})</span>
+          </div>
+          <button class="btn-remove" title="Remover" data-idx="${idx}">✕</button>
+        `;
+        row.querySelector(".btn-remove").addEventListener("click", () => {
+          if (isProcessing) return;
+          pendingFiles.splice(idx, 1);
+          renderStaging();
+        });
+        stagingList.appendChild(row);
+      });
+    }
+
+    btnClearStaging.addEventListener("click", () => {
+      if (isProcessing) return;
+      pendingFiles = [];
+      renderStaging();
+    });
+
+    btnClearResults.addEventListener("click", () => {
+      cardsEl.innerHTML = "";
+      processedCount = 0;
+      updateQueueHeader();
+    });
+
+    function updateQueueHeader() {
+      queueHeader.style.display = processedCount > 0 ? "flex" : "none";
+      queueCount.textContent = processedCount === 1
+        ? "1 resultado"
+        : `${processedCount} resultados`;
+    }
+
+    function setProcessingState(active) {
+      isProcessing = active;
+      btnBoth.disabled = active;
+      btnOnlyMp3.disabled = active;
+      btnOnlyTranscribe.disabled = active;
+      btnClearStaging.disabled = active;
+    }
+
+    btnBoth.addEventListener("click", () => startBatch(true, true));
+    btnOnlyMp3.addEventListener("click", () => startBatch(true, false));
+    btnOnlyTranscribe.addEventListener("click", () => startBatch(false, true));
+
+    async function startBatch(doMp3, doTranscribe) {
+      if (isProcessing || pendingFiles.length === 0) return;
+      if (!backendOnline) {
+        showToast("Servidor offline! Abra pelo atalho do aplicativo.");
+        return;
+      }
+
+      setProcessingState(true);
+      const mergeAll = chkMergeAll.checked;
+      const batch = [...pendingFiles];
+      pendingFiles = [];
+      renderStaging();
+
+      if (mergeAll) {
+        await processMergedBatch(batch, doMp3, doTranscribe);
+      } else {
+        for (const file of batch) {
+          await processSingleFile(file, doMp3, doTranscribe);
+        }
+      }
+
+      setProcessingState(false);
+      showToast("Processamento concluído!");
+    }
+
+    async function processMergedBatch(files, doMp3, doTranscribe) {
+      processedCount++;
+      updateQueueHeader();
+
+      const totalSize = files.reduce((acc, f) => acc + f.size, 0);
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <div class="card-top">
+          <div class="file-info">
+            <div class="file-name">🔗 Arquivo único (${files.length} áudios combinados)</div>
+            <div class="file-meta">${formatBytes(totalSize)} • ${files.map(f => escapeHtml(f.name)).join(", ")}</div>
+          </div>
+          <span class="badge badge-working"><span class="spinner"></span>Combinando e processando...</span>
+        </div>
+        <div class="card-body"></div>
+      `;
+      cardsEl.prepend(card);
+
+      const badge = card.querySelector(".badge");
+      const body = card.querySelector(".card-body");
+
+      try {
+        const batchId = "batch_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+        const originalNames = [];
+
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          originalNames.push(f.name);
+          const upRes = await fetch("/api/merge-upload", {
+            method: "POST",
+            headers: {
+              "X-Batch-Id": batchId,
+              "X-Index": String(i),
+              "X-Filename": encodeURIComponent(f.name)
+            },
+            body: f
+          });
+          const upData = await upRes.json();
+          if (!upRes.ok || !upData.ok) {
+            throw new Error(upData.error || `Erro ao enviar ${f.name}`);
+          }
+        }
+
+        const runRes = await fetch("/api/merge-run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            batch_id: batchId,
+            convert_mp3: doMp3,
+            transcribe: doTranscribe,
+            model: selModel.value,
+            language: selLang.value,
+            original_names: originalNames
+          })
+        });
+        const data = await runRes.json();
+        if (!runRes.ok || !data.ok) {
+          throw new Error(data.error || "Falha ao combinar os arquivos.");
+        }
+
+        renderCardSuccess(badge, body, data);
+      } catch (err) {
+        badge.className = "badge badge-error";
+        badge.textContent = "✕ Erro";
+        body.innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function processSingleFile(file, doMp3, doTranscribe) {
+      processedCount++;
+      updateQueueHeader();
+
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <div class="card-top">
+          <div class="file-info">
+            <div class="file-name">${escapeHtml(file.name)}</div>
+            <div class="file-meta">${formatBytes(file.size)}</div>
+          </div>
+          <span class="badge badge-working"><span class="spinner"></span>Processando...</span>
+        </div>
+        <div class="card-body"></div>
+      `;
+      cardsEl.prepend(card);
+
+      const badge = card.querySelector(".badge");
+      const body = card.querySelector(".card-body");
+
+      try {
+        const res = await fetch("/api/process", {
+          method: "POST",
+          headers: {
+            "X-Filename": encodeURIComponent(file.name),
+            "X-Convert-Mp3": String(doMp3),
+            "X-Transcribe": String(doTranscribe),
+            "X-Model": selModel.value,
+            "X-Language": selLang.value
+          },
+          body: file
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || "Falha ao processar o arquivo.");
+        }
+
+        renderCardSuccess(badge, body, data);
+      } catch (err) {
+        badge.className = "badge badge-error";
+        badge.textContent = "✕ Erro";
+        body.innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderCardSuccess(badge, body, data) {
+      badge.className = "badge badge-done";
+      badge.textContent = `✓ Concluído em ${data.elapsed_seconds}s`;
+
+      let html = "";
+
+      if (data.mp3_url) {
+        html += `
+          <div class="audio-row">
+            <audio controls src="${data.mp3_url}"></audio>
+            <a class="btn btn-primary btn-sm" href="${data.mp3_url}" download="${escapeHtml(data.mp3_file)}">⬇ Baixar MP3</a>
+          </div>
+        `;
+      }
+
+      if (data.transcription) {
+        const text = data.transcription.text || "(Nenhuma fala detectada no áudio)";
+        const segments = data.transcription.segments || [];
+        const hasSegments = segments.length > 0;
+
+        html += `
+          <div class="transcript-box" style="margin-top: 10px;">
+            <div class="transcript-header">
+              <span class="transcript-title">Transcrição (${data.transcription.language || "pt"} • ${data.transcription.duration}s)</span>
+              <div class="transcript-actions">
+                ${hasSegments ? `<button class="btn-secondary btn-sm btn-toggle-ts">⏱ Ver com tempos</button>` : ""}
+                <button class="btn-secondary btn-sm btn-copy">📋 Copiar texto</button>
+                <a class="btn btn-secondary btn-sm" href="${data.txt_url}" download="${escapeHtml(data.txt_file)}">⬇ .TXT</a>
+              </div>
+            </div>
+            <div class="transcript-text">${escapeHtml(text)}</div>
+            <div class="segments-list" style="display:none;">
+              ${segments.map(s => `<div><span class="seg-time">[${s.time}]</span>${escapeHtml(s.text)}</div>`).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      body.innerHTML = html;
+
+      const btnCopy = body.querySelector(".btn-copy");
+      if (btnCopy) {
+        btnCopy.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(data.transcription.text || "");
+          showToast("Transcrição copiada!");
+        });
+      }
+
+      const btnTs = body.querySelector(".btn-toggle-ts");
+      if (btnTs) {
+        let showingTs = false;
+        const txtDiv = body.querySelector(".transcript-text");
+        const segDiv = body.querySelector(".segments-list");
+        btnTs.addEventListener("click", () => {
+          showingTs = !showingTs;
+          txtDiv.style.display = showingTs ? "none" : "block";
+          segDiv.style.display = showingTs ? "flex" : "none";
+          btnTs.textContent = showingTs ? "📝 Ver texto corrido" : "⏱ Ver com tempos";
+        });
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    checkBackend();
+  </script>
+</body>
+</html>
